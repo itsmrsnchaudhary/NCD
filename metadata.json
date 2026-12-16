@@ -1,0 +1,6 @@
+{
+  "name": "NAND eKavach NCD Screening Automation",
+  "description": "Manifest V3 Google Chrome Extension studio, live workflow simulator, and ZIP packager for operator-verified UP NHM eKavach NCD CHO Screening automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

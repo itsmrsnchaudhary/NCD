@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protected Settings — NAND NCD Automation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070E1A;
+      color: #F1F5F9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid #1A2B48;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+    }
+    h1 { font-size: 21px; font-weight: 700; color: #FFFFFF; }
+    .subtitle { color: #94A3B8; font-size: 13px; margin-top: 4px; }
+    .section-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .sec-tab {
+      background: #0C1629;
+      border: 1px solid #1E3558;
+      color: #CBD5E1;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sec-tab.active {
+      background: #102542;
+      border-color: #06B6D4;
+      color: #22D3EE;
+    }
+    .lock-wrapper {
+      max-width: 520px;
+      margin: 28px auto;
+      background: #0C1629;
+      border: 1px solid #1E3558;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .lock-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #22D3EE;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 3px 9px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+    .lock-wrapper h2 { font-size: 18px; color: #FFFFFF; margin-bottom: 6px; }
+    .lock-wrapper p { font-size: 13px; color: #94A3B8; margin-bottom: 16px; }
+    .lock-err {
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #FECACA;
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+    .session-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      border-radius: 9px;
+      padding: 10px 16px;
+      margin-bottom: 20px;
+    }
+    .session-bar strong { color: #6EE7B7; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #0C1629;
+      border: 1px solid #1A2C4A;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card.full { grid-column: 1 / -1; }
+    .card h2 { font-size: 15px; font-weight: 700; color: #22D3EE; margin-bottom: 12px; }
+    .card-note { font-size: 12px; color: #94A3B8; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: #CBD5E1; margin-bottom: 5px; font-weight: 500; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: #070E1A;
+      color: #FFFFFF;
+      border: 1px solid #243A5E;
+      border-radius: 7px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .field textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      min-height: 140px;
+      resize: vertical;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #06B6D4; }
+    .timer-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 760px) { .timer-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: #070E1A;
+      border: 1px solid #1A2C4A;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi span { display: block; font-size: 11px; color: #94A3B8; }
+    .kpi strong { display: block; font-size: 14px; color: #F8FAFC; margin-top: 2px; }
+    .inline-form { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .mh-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cervical-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 760px) { .mh-list, .cervical-list { grid-template-columns: 1fr; } }
+    .mh-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #070E1A;
+      border: 1px solid #1A2C4A;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .mh-item select {
+      background: #0E1B32;
+      color: #FFFFFF;
+      border: 1px solid #243A5E;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .bar {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: #06B6D4; color: #04101E; }
+    .btn-primary:hover { background: #22D3EE; }
+    .btn-danger { background: rgba(220, 38, 38, 0.2); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .btn-danger:hover { background: rgba(220, 38, 38, 0.32); }
+    .btn-ghost { background: #101E36; color: #CBD5E1; border: 1px solid #243A5E; }
+    .btn-ghost:hover { border-color: #06B6D4; color: #FFFFFF; }
+    .status-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      color: #CFFAFE;
+      font-size: 13px;
+    }
+    .status-banner.error {
+      background: rgba(220, 38, 38, 0.16);
+      border-color: rgba(220, 38, 38, 0.45);
+      color: #FECACA;
+    }
+    .rec-form {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(6, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 860px) { .rec-form { grid-template-columns: repeat(2, 1fr); } }
+    .rec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #070E1A;
+      border: 1px solid #1A2C4A;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .rec-table th, .rec-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #162540;
+      text-align: left;
+    }
+    .rec-table th { color: #94A3B8; font-weight: 600; background: #0A1426; }
+    .rec-table td { color: #E2E8F0; font-family: ui-monospace, monospace; }
+    .rec-del {
+      background: rgba(220, 38, 38, 0.2);
+      color: #FCA5A5;
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .excel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .excel-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 760px) { .excel-meta-grid { grid-template-columns: repeat(2, 1fr); } }
+    .excel-kpi {
+      background: #070E1A;
+      border: 1px solid #1A2C4A;
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .excel-kpi span { display: block; font-size: 11px; color: #94A3B8; }
+    .excel-kpi strong { font-size: 16px; color: #F8FAFC; font-family: ui-monospace, monospace; }
+    .table-scroll {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid #1A2C4A;
+      border-radius: 8px;
+    }
+    .badge-ok { color: #34D399; font-weight: 700; }
+    .badge-err { color: #F87171; font-weight: 700; }
+    .err-sub { color: #FCA5A5; font-size: 11px; font-family: inherit; margin-top: 2px; }
+    .security-note {
+      background: #070E1A;
+      border: 1px solid #1A2C4A;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #94A3B8;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>NAND NCD Automation</h1>
+        <p class="subtitle">Offline Developer Password-Protected Settings &amp; Day-Based Automation Timer Control</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-opt-lock-now" class="btn btn-danger hidden">🔒 Lock Settings</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner" role="status"></div>
+
+    <!-- Section Switcher (Requires fresh Developer Password verification whenever opening a section) -->
+    <div class="section-nav">
+      <button type="button" class="sec-tab active" data-opt-scope="developer">🔒 Section A — Developer Settings</button>
+      <button type="button" class="sec-tab" data-opt-scope="automation">🔒 Section B — Automation Settings</button>
+    </div>
+
+    <!-- MANDATORY DEVELOPER PASSWORD LOCK SCREEN -->
+    <div id="opt-lock-screen" class="lock-wrapper">
+      <span class="lock-badge" id="opt-lock-badge">Protected Section A — Developer Settings</span>
+      <h2 id="opt-lock-title">Developer Master Password Required</h2>
+      <p id="opt-lock-desc">
+        Both Developer Settings and Automation Settings require offline Developer Master Password verification before any configuration can be viewed or changed.
+      </p>
+      <div id="opt-lock-error" class="lock-err hidden" role="alert"></div>
+
+      <!-- First-run Setup Form -->
+      <div id="opt-setup-form" class="hidden">
+        <div class="field">
+          <label for="opt-setup-pw1">Create Offline Developer Master Password (min 8 characters)</label>
+          <input type="password" id="opt-setup-pw1" autocomplete="new-password" placeholder="Enter strong master password" />
+        </div>
+        <div class="field">
+          <label for="opt-setup-pw2">Confirm Developer Master Password</label>
+          <input type="password" id="opt-setup-pw2" autocomplete="new-password" placeholder="Re-enter master password" />
+        </div>
+        <button id="btn-opt-setup-pw" type="button" class="btn btn-primary" style="width:100%;">Set Master Password &amp; Unlock</button>
+      </div>
+
+      <!-- Standard Password Verify Form -->
+      <div id="opt-verify-form">
+        <div class="field">
+          <label for="opt-verify-pw">Developer Master Password</label>
+          <input type="password" id="opt-verify-pw" autocomplete="current-password" placeholder="Enter Developer Master Password" />
+        </div>
+        <button id="btn-opt-verify-pw" type="button" class="btn btn-primary" style="width:100%;">Verify Password &amp; Open Protected Settings</button>
+      </div>
+    </div>
+
+    <!-- SECTION A: DEVELOPER SETTINGS (UNLOCKED ONLY AFTER VERIFICATION) -->
+    <div id="opt-section-developer" class="hidden">
+      <div class="session-bar">
+        <strong>🔓 Section A — Developer Settings Unlocked (Session expires on lock or tab close)</strong>
+        <button id="btn-export-errors" class="btn btn-ghost" type="button">Export Error Log (JSON)</button>
+      </div>
+
+      <div class="grid">
+        <!-- Day-Based Automation Timer Card -->
+        <div class="card full">
+          <h2>Day-Based Automation Timer Control (Days Only)</h2>
+          <p class="card-note">
+            Configure automation access duration strictly in whole <strong>DAYS</strong>. Expiration timestamp is computed as
+            <code>Activation Timestamp + (Selected Days × 24 × 60 × 60 × 1000)</code> and persisted offline across Chrome and OS restarts.
+          </p>
+
+          <div class="timer-kpis">
+            <div class="kpi"><span>Timer Status</span><strong id="opt-timer-status">--</strong></div>
+            <div class="kpi"><span>Remaining (Informational)</span><strong id="opt-timer-remaining" style="color:#22D3EE;">--</strong></div>
+            <div class="kpi"><span>Activation Timestamp</span><strong id="opt-timer-activated">--</strong></div>
+            <div class="kpi"><span>Expiration Timestamp</span><strong id="opt-timer-expiry">--</strong></div>
+          </div>
+
+          <div class="grid">
+            <div>
+              <div class="field">
+                <label for="opt-timer-preset">Select Duration (Days Only)</label>
+                <select id="opt-timer-preset">
+                  <option value="1">1 Day</option>
+                  <option value="2">2 Days</option>
+                  <option value="3">3 Days</option>
+                  <option value="5">5 Days</option>
+                  <option value="7">7 Days</option>
+                  <option value="10">10 Days</option>
+                  <option value="15">15 Days</option>
+                  <option value="30" selected>30 Days</option>
+                  <option value="60">60 Days</option>
+                  <option value="90">90 Days</option>
+                  <option value="custom">Custom Days...</option>
+                </select>
+              </div>
+              <div class="field hidden" id="opt-custom-days-wrap">
+                <label for="opt-timer-custom-days">Custom Days (Positive Integer: 1–3650)</label>
+                <input type="number" id="opt-timer-custom-days" min="1" max="3650" step="1" placeholder="e.g. 45" />
+              </div>
+              <button id="btn-opt-activate-timer" type="button" class="btn btn-primary" style="width:100%;">Activate / Renew Day-Based Timer</button>
+            </div>
+
+            <div>
+              <div class="inline-form" style="margin-bottom:12px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="opt-timer-extend-days">Extend Current Timer (+Days)</label>
+                  <input type="number" id="opt-timer-extend-days" min="1" max="3650" step="1" value="7" />
+                </div>
+                <button id="btn-opt-extend-timer" type="button" class="btn btn-ghost">+ Extend Days</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <button id="btn-opt-toggle-timer" type="button" class="btn btn-ghost">Disable Timer Protection</button>
+                <button id="btn-opt-reset-timer" type="button" class="btn btn-danger">Reset Timer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Automation Enable / Disable & Debug -->
+        <div class="card">
+          <h2>Global Automation Access &amp; Diagnostics</h2>
+          <div class="field">
+            <label for="opt-auto-enabled">Global Automation Switch</label>
+            <select id="opt-auto-enabled">
+              <option value="true">Enabled — Automation allowed while day timer is valid</option>
+              <option value="false">Disabled — Block all automation runs</option>
+            </select>
+          </div>
+          <button id="btn-opt-apply-enabled" type="button" class="btn btn-primary" style="margin-bottom:16px;">Apply Global Switch</button>
+
+          <div class="field">
+            <label for="opt-debug-mode">Developer Debug Mode (Popup Dashboard)</label>
+            <select id="opt-debug-mode">
+              <option value="false">Off — Clean user dashboard (Recommended)</option>
+              <option value="true">On — Show Debug Logs tab &amp; technical diagnostics</option>
+            </select>
+          </div>
+          <button id="btn-opt-save-debug" type="button" class="btn btn-ghost">Save Debug Mode</button>
+        </div>
+
+        <!-- Change Developer Master Password -->
+        <div class="card">
+          <h2>Change Developer Master Password</h2>
+          <div class="field">
+            <label for="opt-chg-current">Current Master Password</label>
+            <input type="password" id="opt-chg-current" autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label for="opt-chg-new1">New Master Password (min 8 chars)</label>
+            <input type="password" id="opt-chg-new1" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="opt-chg-new2">Confirm New Master Password</label>
+            <input type="password" id="opt-chg-new2" autocomplete="new-password" />
+          </div>
+          <button id="btn-opt-change-pw" type="button" class="btn btn-primary">Update Developer Master Password</button>
+        </div>
+
+        <!-- About & Transparent Offline Security Note -->
+        <div class="card full">
+          <h2>About NAND NCD Automation</h2>
+          <div class="security-note">
+            <strong style="color:#FFFFFF;">NAND NCD Automation — <span id="opt-ext-version">v1.8.5</span></strong><br />
+            Offline Developer Password Protection, Day-Based Automation Timer System, Automatic Examine Detection, Infinite Scroll Patient Screening, Sequential Excel Mapping, and Multi-Section Save &amp; Continue Automation.<br /><br />
+            <strong style="color:#CBD5E1;">Offline Security Disclosure:</strong> Developer passwords are never stored in plaintext — only a salted PBKDF2-SHA-256 hash (150,000 iterations) is persisted locally, and active unlock tokens live strictly in memory inside the background service worker. Timer timestamps persist offline in Chrome local storage across browser and OS restarts. Because this extension executes completely offline on the user's computer, no purely client-side lock can be 100% tamper-proof if someone has full local OS/file administrator access.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION B: AUTOMATION SETTINGS (UNLOCKED ONLY AFTER VERIFICATION) -->
+    <div id="opt-section-automation" class="hidden">
+      <div class="session-bar">
+        <strong>🔓 Section B — Automation Settings Unlocked (Session expires on lock or tab close)</strong>
+        <span style="font-size:12px;color:#CBD5E1;">Pre-filled portal values are always preserved unchanged.</span>
+      </div>
+
+      <div class="grid">
+        <!-- Patient Detection & Infinite Scrolling -->
+        <div class="card">
+          <h2>Patient Detection &amp; Examine Button Rules</h2>
+          <div class="field">
+            <label for="opt-auto-examine">Automatic Examine Button Detection</label>
+            <select id="opt-auto-examine">
+              <option value="true">Enabled — Automatically detect active vs disabled Examine</option>
+              <option value="false">Manual Verification</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-skip-disabled">Disabled Examine Patient Handling</label>
+            <select id="opt-skip-disabled">
+              <option value="true">Auto-Skip Disabled Patients (Preserve Excel Row)</option>
+              <option value="false">Pause on Disabled Patient</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-examine-recheck">Examine Button Hydration / Stability Wait (ms)</label>
+            <input type="number" id="opt-examine-recheck" min="300" max="5000" step="100" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Infinite Scrolling &amp; Dynamic Load More</h2>
+          <div class="field">
+            <label for="opt-scroll-enabled">Automatic Infinite Scroll on NCD Members Page</label>
+            <select id="opt-scroll-enabled">
+              <option value="true">Enabled — Scroll dynamically to load more patients</option>
+              <option value="false">Disabled</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-load-more-btn">Auto-Click Visible "Load More" Button</label>
+            <select id="opt-load-more-btn">
+              <option value="true">Enabled</option>
+              <option value="false">Disabled</option>
+            </select>
+          </div>
+          <div class="grid" style="gap:10px;">
+            <div class="field">
+              <label for="opt-scroll-attempts">Scroll Retries / Load</label>
+              <input type="number" id="opt-scroll-attempts" min="1" max="10" step="1" />
+            </div>
+            <div class="field">
+              <label for="opt-scroll-max-loads">Max Loads / Patient</label>
+              <input type="number" id="opt-scroll-max-loads" min="1" max="100" step="1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sequential Excel Manager -->
+        <div class="card full">
+          <h2>Excel Upload &amp; Sequential Mapping Settings</h2>
+          <div class="grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label for="opt-seq-mapping">Sequential Excel Mapping (Patient 1 → Patient N)</label>
+              <select id="opt-seq-mapping">
+                <option value="true">Enabled — Strict sequential mapping across active patients</option>
+                <option value="false">Manual Confirmation</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="opt-preserve-portal">Existing Portal Values Policy</label>
+              <select id="opt-preserve-portal">
+                <option value="true">Always Preserve Existing Non-Empty Portal Values</option>
+                <option value="false">Fill Only Blank Fields</option>
+              </select>
+            </div>
+          </div>
+
+          <input type="file" id="opt-excel-file" accept=".xlsx,.xls,.csv" style="display:none;" />
+          <div class="excel-toolbar">
+            <button id="btn-opt-upload-excel" type="button" class="btn btn-primary">Upload Excel (.xlsx / .xls / .csv)</button>
+            <button id="btn-opt-template" type="button" class="btn btn-ghost">Download .xlsx Template</button>
+            <button id="btn-opt-scan-portal" type="button" class="btn btn-ghost">Scan Portal Order Preview</button>
+            <button id="btn-opt-clear-excel" type="button" class="btn btn-ghost">Clear Uploaded Excel</button>
+            <span id="opt-excel-filename" style="color:#CBD5E1;font-family:ui-monospace,monospace;font-size:12px;">No file loaded</span>
+          </div>
+          <div class="excel-meta-grid">
+            <div class="excel-kpi"><span>Total Excel Rows</span><strong id="opt-ex-total">0</strong></div>
+            <div class="excel-kpi"><span>Valid Rows</span><strong id="opt-ex-valid" style="color:#34D399;">0</strong></div>
+            <div class="excel-kpi"><span>Invalid Rows</span><strong id="opt-ex-invalid" style="color:#F87171;">0</strong></div>
+            <div class="excel-kpi"><span>Completed</span><strong id="opt-ex-completed" style="color:#22D3EE;">0</strong></div>
+            <div class="excel-kpi"><span>Runtime Invalid</span><strong id="opt-ex-runtime-invalid" style="color:#FBBF24;">0</strong></div>
+            <div class="excel-kpi"><span>Discrepancies</span><strong id="opt-ex-disc" style="color:#38BDF8;">0</strong></div>
+          </div>
+          <div class="table-scroll">
+            <table class="rec-table">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Patient No.</th>
+                  <th>Height</th>
+                  <th>Weight</th>
+                  <th>Sys BP</th>
+                  <th>Dia BP</th>
+                  <th>HR</th>
+                  <th>RBS</th>
+                  <th>Validation Status</th>
+                </tr>
+              </thead>
+              <tbody id="opt-excel-preview-body"></tbody>
+            </table>
+          </div>
+          <div id="opt-mapping-wrap" style="margin-top:14px;display:none;">
+            <h3 style="font-size:13px;color:#22D3EE;margin-bottom:6px;">Sequential Portal Mapping Preview</h3>
+            <div class="table-scroll">
+              <table class="rec-table">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Excel Patient No.</th>
+                    <th>Excel Row</th>
+                    <th>eKavach Portal Patient</th>
+                    <th>Portal Examine Status</th>
+                  </tr>
+                </thead>
+                <tbody id="opt-mapping-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="opt-disc-wrap" style="margin-top:14px;display:none;">
+            <h3 style="font-size:13px;color:#38BDF8;margin-bottom:6px;">Portal vs Excel Discrepancies (Existing Portal Values Preserved)</h3>
+            <div class="table-scroll">
+              <table class="rec-table">
+                <thead>
+                  <tr>
+                    <th>Patient No.</th>
+                    <th>Excel Row</th>
+                    <th>Section · Field</th>
+                    <th>Preserved Portal Value</th>
+                    <th>Excel Value</th>
+                  </tr>
+                </thead>
+                <tbody id="opt-disc-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Screening Defaults -->
+        <div class="card">
+          <h2>Screening Workflow &amp; Save &amp; Continue</h2>
+          <div class="field">
+            <label for="opt-auto-save">Automatic Save &amp; Continue (Supported Sections)</label>
+            <select id="opt-auto-save">
+              <option value="true">Enabled — Auto-Save &amp; Continue across sections</option>
+              <option value="false">Manual Review — Pause before every section save</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-infra">Health Infrastructure (Selected Only When Blank)</label>
+            <input type="text" id="opt-infra" />
+          </div>
+          <div class="field">
+            <label for="opt-dyspnoea">Severity of Dyspnoea (Exact Dropdown Option)</label>
+            <input type="text" id="opt-dyspnoea" />
+          </div>
+          <div class="field">
+            <label for="opt-oral">Oral — Any issues in mouth?</label>
+            <select id="opt-oral">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-cough">COPD — Do you now have cough?</label>
+            <select id="opt-cough">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Auto-YES Portal Confirmation -->
+        <div class="card">
+          <h2>Automatic Portal Confirmation (Auto-YES)</h2>
+          <p class="card-note">
+            Automatically clicks <strong>Yes</strong> only for verified routine confirmation dialogs matching an approved phrase below.
+          </p>
+          <div class="field">
+            <label for="opt-auto-confirm">Automatic Portal Confirmation Mode</label>
+            <select id="opt-auto-confirm">
+              <option value="true">Enabled — Auto-click Yes on verified routine confirmations</option>
+              <option value="false">Manual Review — Always pause for operator approval</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-approved-confirmations">Approved Routine Confirmation Phrases (one per line)</label>
+            <textarea id="opt-approved-confirmations" placeholder="are you sure you want to save"></textarea>
+          </div>
+        </div>
+
+        <div class="card full">
+          <h2>Personal History Defaults (Preserves Pre-Filled)</h2>
+          <div class="mh-list" id="opt-mh-list"></div>
+        </div>
+
+        <div class="card full">
+          <h2>Cervical Screening Defaults (Female Patients Only)</h2>
+          <div class="cervical-list" id="opt-cervical-list"></div>
+        </div>
+
+        <div class="card full">
+          <h2>Authorized Per-Patient Clinical Records (Optional Batch Preload)</h2>
+          <div class="rec-form">
+            <div class="field"><label for="rec-id">Patient / Ekavach ID</label><input type="text" id="rec-id" placeholder="A345643774N" /></div>
+            <div class="field"><label for="rec-h">Height (cm)</label><input type="number" step="0.1" id="rec-h" placeholder="165" /></div>
+            <div class="field"><label for="rec-w">Weight (kg)</label><input type="number" step="0.1" id="rec-w" placeholder="62" /></div>
+            <div class="field"><label for="rec-sys">Systolic</label><input type="number" id="rec-sys" placeholder="120" /></div>
+            <div class="field"><label for="rec-dia">Diastolic</label><input type="number" id="rec-dia" placeholder="80" /></div>
+            <div class="field"><label for="rec-hr">Heart Rate</label><input type="number" id="rec-hr" placeholder="72" /></div>
+            <div class="field"><label for="rec-rbs">Random RBS</label><input type="number" id="rec-rbs" placeholder="102" /></div>
+            <div class="field"><button id="btn-rec-add" type="button" class="btn btn-primary">Add</button></div>
+          </div>
+          <table class="rec-table">
+            <thead>
+              <tr>
+                <th>Patient / Ekavach ID</th>
+                <th>Height</th>
+                <th>Weight</th>
+                <th>Systolic</th>
+                <th>Diastolic</th>
+                <th>HR</th>
+                <th>Random</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="rec-table-body"></tbody>
+          </table>
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+            <button id="btn-rec-clear" type="button" class="btn btn-ghost">Clear All Authorized Records</button>
+          </div>
+        </div>
+
+        <div class="card full">
+          <h2>Portal Selectors &amp; Timing Resilience</h2>
+          <div class="grid">
+            <div class="field">
+              <label for="opt-sel-rows">Members Table Row Selector</label>
+              <input type="text" id="opt-sel-rows" />
+            </div>
+            <div class="field">
+              <label for="opt-step-delay">Step Delay (ms)</label>
+              <input type="number" id="opt-step-delay" min="150" max="5000" />
+            </div>
+            <div class="field">
+              <label for="opt-el-timeout">Element Wait Timeout (ms)</label>
+              <input type="number" id="opt-el-timeout" min="3000" max="60000" />
+            </div>
+            <div class="field">
+              <label for="opt-save-timeout">Save Confirmation Timeout (ms)</label>
+              <input type="number" id="opt-save-timeout" min="3000" max="60000" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bar">
+        <button id="btn-opt-reset" class="btn btn-ghost">Restore Defaults</button>
+        <button id="btn-opt-save" class="btn btn-primary">Save All Automation Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/xlsx.full.min.js"></script>
+  <script src="excel-parser.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAND NCD Automation</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>NAND NCD Automation <span class="version-badge mono" id="ext-version">v1.8.5</span></h1>
+          <div class="conn-line" id="connection-status">Checking portal connection...</div>
+        </div>
+      </div>
+      <button id="btn-open-protected" class="icon-btn" title="Protected Developer &amp; Automation Settings" aria-label="Open Protected Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Compact Top Navigation Area: Dashboard Tab + Compact Activation Details -->
+    <nav class="tabs" role="tablist">
+      <div class="nav-tabs-left">
+        <button class="tab active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+        <button class="tab hidden" id="tab-records-btn" data-tab="records" role="tab" aria-selected="false">Debug Logs</button>
+      </div>
+      <div id="compact-activation-bar" class="compact-activation-strip" aria-label="Subscription Activation Details">
+        <span class="act-dot dot-warn" id="compact-act-dot" aria-hidden="true"></span>
+        <span class="act-status" id="compact-act-status">Checking</span>
+        <span class="act-sep" aria-hidden="true">|</span>
+        <span class="act-days" id="compact-act-days">--</span>
+        <span class="act-sep" aria-hidden="true">|</span>
+        <span class="act-expiry" id="compact-act-expiry">Expires: --</span>
+      </div>
+    </nav>
+
+    <div id="banner-toast" class="toast hidden" role="status"></div>
+
+    <!-- TAB 1: CLEAN COMPACT DASHBOARD -->
+    <section id="panel-dashboard" class="panel active">
+      <!-- Automatic Expiry Protection Banner (Shown ONLY when expired or disabled) -->
+      <div id="expired-access-banner" class="expired-banner hidden" role="alert">
+        <div class="expired-banner-title" id="expired-banner-title">Automation Access Expired</div>
+        <div class="expired-banner-msg" id="expired-banner-msg">Please Contact Developer to Renew Access.</div>
+        <div class="expired-banner-sub">Uploaded Excel records and completed screening progress are safely preserved.</div>
+      </div>
+
+      <!-- 1. Excel Upload Status Card -->
+      <div class="excel-card">
+        <div class="excel-card-head">
+          <div>
+            <div class="excel-title">Excel Upload Status</div>
+            <div class="excel-file" id="excel-file-name">No Excel file uploaded</div>
+          </div>
+          <button id="btn-download-template" type="button" class="mini-btn" title="Download Excel Template">Template</button>
+        </div>
+
+        <input type="file" id="input-excel-file" accept=".xlsx,.xls,.csv" class="hidden" />
+        <div class="excel-btn-row">
+          <button id="btn-upload-excel" type="button" class="btn btn-primary btn-xs">UPLOAD EXCEL</button>
+          <button id="btn-preview-excel" type="button" class="btn btn-secondary btn-xs" disabled>PREVIEW EXCEL</button>
+          <button id="btn-clear-excel" type="button" class="btn btn-ghost btn-xs hidden" title="Clear Loaded Excel">Clear</button>
+        </div>
+      </div>
+
+      <!-- 2. Essential Screening Summary & Automation Status -->
+      <div class="status-summary-card">
+        <div class="status-header-row">
+          <span class="status-label">Automation Status</span>
+          <span class="status-pill status-ready" id="stat-status">Ready</span>
+        </div>
+
+        <div id="live-status-strip" class="live-status-strip hidden" role="status" aria-live="polite">
+          <span class="live-status-dot" aria-hidden="true"></span>
+          <span id="live-status-text">Connecting to eKavach...</span>
+        </div>
+
+        <div class="metrics-grid metrics-grid-2">
+          <div class="metric">
+            <span class="metric-label">Screening Target</span>
+            <span class="metric-val" id="stat-target">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Successfully Screened</span>
+            <span class="metric-val text-emerald" id="stat-completed">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Disabled Patients Skipped</span>
+            <span class="metric-val text-amber" id="stat-skipped">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Total Patients Detected</span>
+            <span class="metric-val" id="stat-detected">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Pending Screenings</span>
+            <span class="metric-val text-red" id="stat-pending">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Fill CBAC Skipped</span>
+            <span class="metric-val text-violet" id="stat-fill-cbac-skipped">0</span>
+          </div>
+        </div>
+
+        <div class="progress-track progress-track-clean">
+          <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 3. Simple Completion Summary Card (Shown When Completed) -->
+      <div id="batch-review-card" class="batch-review-card hidden">
+        <div class="batch-review-head">
+          <span>Screening Completed Successfully</span>
+          <div class="mini-btn-group">
+            <button id="btn-copy-completed" type="button" class="mini-btn">Copy Report</button>
+            <button id="btn-export-report" type="button" class="mini-btn">Export CSV</button>
+          </div>
+        </div>
+        <div class="completion-summary-rows">
+          <div class="completion-row"><span>Uploaded Records:</span> <strong id="comp-total">0</strong></div>
+          <div class="completion-row"><span>Successfully Screened:</span> <strong id="comp-completed">0</strong></div>
+          <div class="completion-row"><span>Disabled Patients Skipped:</span> <strong id="comp-skipped">0</strong></div>
+          <div class="completion-row"><span>Pending:</span> <strong id="comp-pending">0</strong></div>
+          <div class="completion-row"><span>Status:</span> <strong class="text-emerald">Ready for Report Review</strong></div>
+        </div>
+      </div>
+
+      <!-- 4. Clean Error Alert with Automatic Retry Option -->
+      <div id="dashboard-last-error" class="last-error-box hidden" role="alert">
+        <div class="last-error-head">
+          <span>Automation Notice</span>
+          <div class="mini-btn-group">
+            <span id="last-error-code" class="mono hidden"></span>
+            <button id="btn-retry-connection" type="button" class="mini-btn retry-notice-btn">Retry</button>
+            <button id="btn-copy-error-diag" type="button" class="mini-btn hidden">Copy Debug</button>
+          </div>
+        </div>
+        <div id="last-error-msg" class="last-error-msg"></div>
+        <div id="last-error-diag" class="last-error-diag hidden"></div>
+      </div>
+
+      <!-- Active Operator Verification Gate -->
+      <div id="operator-gate" class="operator-gate hidden">
+        <div class="gate-header">
+          <span id="gate-title">Operator Verification Required</span>
+          <span id="gate-patient" class="mono"></span>
+        </div>
+        <p id="gate-instructions" class="gate-desc"></p>
+        <div id="gate-body"></div>
+        <div class="gate-actions">
+          <button id="btn-gate-pause" class="btn btn-secondary">Pause</button>
+          <button id="btn-gate-needs-attention" class="btn btn-warn hidden">Attention &amp; Next</button>
+          <button id="btn-gate-approve" class="btn btn-primary">Verify &amp; Continue</button>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button id="btn-start" class="btn btn-primary btn-full">START AUTOMATION</button>
+        <div class="action-row">
+          <button id="btn-pause" class="btn btn-secondary">PAUSE</button>
+          <button id="btn-resume" class="btn btn-secondary">RESUME</button>
+          <button id="btn-stop" class="btn btn-danger">STOP</button>
+          <button id="btn-reset" class="btn btn-ghost">RESET</button>
+        </div>
+      </div>
+
+      <div class="portal-link-row">
+        <button id="btn-open-portal" class="link-btn">Open eKavach NCD Members Page</button>
+      </div>
+    </section>
+
+    <!-- PROTECTED SETTINGS PANEL (ACCESSED VIA TOP-RIGHT LOCK ICON ONLY) -->
+    <section id="panel-protected" class="panel">
+      <!-- Password Verification Screen -->
+      <div id="protected-lock-gate" class="lock-gate-card">
+        <div class="lock-gate-badge">Protected Access</div>
+        <div class="lock-gate-title" id="protected-gate-title">Developer Master Password Required</div>
+        <p class="lock-gate-desc" id="protected-gate-desc">
+          Enter the Developer Master Password to access Developer Settings and Automation Settings.
+        </p>
+        <div id="protected-gate-error" class="lock-error-msg hidden" role="alert"></div>
+
+        <!-- First-time Setup Form (only if unconfigured) -->
+        <div id="protected-setup-form" class="hidden">
+          <div class="form-group">
+            <label class="field-label" for="protected-setup-pw1">Create Developer Master Password (min 8 chars)</label>
+            <input type="password" id="protected-setup-pw1" autocomplete="new-password" placeholder="Enter strong offline master password" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="protected-setup-pw2">Confirm Developer Master Password</label>
+            <input type="password" id="protected-setup-pw2" autocomplete="new-password" placeholder="Re-enter master password" />
+          </div>
+          <button id="btn-protected-setup-submit" type="button" class="btn btn-primary btn-full">Set Master Password &amp; Unlock</button>
+        </div>
+
+        <!-- Standard Verify Form -->
+        <div id="protected-verify-form">
+          <div class="form-group">
+            <label class="field-label" for="protected-verify-pw">Developer Master Password</label>
+            <input type="password" id="protected-verify-pw" autocomplete="current-password" placeholder="Enter Developer Master Password" />
+          </div>
+          <button id="btn-protected-verify-submit" type="button" class="btn btn-primary btn-full">Verify &amp; Unlock Settings</button>
+        </div>
+
+        <div class="lock-gate-footer">
+          <button id="btn-protected-back" type="button" class="mini-btn">Back to Dashboard</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Dual Settings Shell (Developer Settings + Automation Settings) -->
+      <div id="protected-unlocked-shell" class="hidden">
+        <div class="protected-session-bar">
+          <span class="protected-session-label">🔓 Protected Settings Unlocked</span>
+          <div class="mini-btn-group">
+            <button id="btn-protected-dashboard" type="button" class="mini-btn">Dashboard</button>
+            <button id="btn-lock-protected" type="button" class="mini-btn">Lock Now</button>
+          </div>
+        </div>
+
+        <!-- Select Developer Settings or Automation Settings after Password Verification -->
+        <div class="protected-view-switcher" role="tablist">
+          <button type="button" class="protected-view-btn active" data-protected-view="developer">Developer Settings</button>
+          <button type="button" class="protected-view-btn" data-protected-view="automation">Automation Settings</button>
+        </div>
+
+        <!-- SECTION A: DEVELOPER SETTINGS -->
+        <div id="dev-unlocked-content">
+          <!-- Global Automation Toggle -->
+          <div class="dev-section-card">
+            <div class="dev-section-title">Global Automation Access</div>
+            <div class="timer-inline-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="field-label" for="dev-auto-enabled">Master Automation Switch</label>
+                <select id="dev-auto-enabled">
+                  <option value="true">Enabled — Allowed while timer is valid</option>
+                  <option value="false">Disabled — Block all automation runs</option>
+                </select>
+              </div>
+              <button id="btn-dev-apply-enabled" type="button" class="btn btn-secondary btn-xs">Apply</button>
+            </div>
+          </div>
+
+          <!-- Day-Based Automation Timer Control (DAYS ONLY) -->
+          <div class="dev-section-card">
+            <div class="dev-section-title">Day-Based Automation Timer (Days Only)</div>
+            <div class="timer-summary-grid">
+              <div class="timer-kpi">
+                <span>Timer Status</span>
+                <strong id="dev-timer-status">--</strong>
+              </div>
+              <div class="timer-kpi">
+                <span>Remaining (Informational)</span>
+                <strong id="dev-timer-remaining" class="text-cyan">--</strong>
+              </div>
+              <div class="timer-kpi">
+                <span>Activation Date</span>
+                <strong id="dev-timer-activated">--</strong>
+              </div>
+              <div class="timer-kpi">
+                <span>Expiry Date</span>
+                <strong id="dev-timer-expiry">--</strong>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="dev-timer-preset-days">Select Subscription Duration (Days Only)</label>
+              <select id="dev-timer-preset-days">
+                <option value="1">1 Day</option>
+                <option value="2">2 Days</option>
+                <option value="3">3 Days</option>
+                <option value="5">5 Days</option>
+                <option value="7">7 Days</option>
+                <option value="10">10 Days</option>
+                <option value="15">15 Days</option>
+                <option value="30" selected>30 Days</option>
+                <option value="60">60 Days</option>
+                <option value="90">90 Days</option>
+                <option value="custom">Custom Days...</option>
+              </select>
+            </div>
+
+            <div class="form-group hidden" id="dev-custom-days-wrap">
+              <label class="field-label" for="dev-timer-custom-days">Custom Duration (Whole Days: 1–3650)</label>
+              <input type="number" id="dev-timer-custom-days" min="1" max="3650" step="1" placeholder="e.g. 45" />
+            </div>
+
+            <button id="btn-dev-activate-timer" type="button" class="btn btn-primary btn-full">Activate / Renew Timer (Days)</button>
+
+            <div class="timer-inline-row" style="margin-top:8px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="field-label" for="dev-timer-extend-days">Extend Current Timer (+Days)</label>
+                <input type="number" id="dev-timer-extend-days" min="1" max="3650" step="1" value="7" placeholder="Days to add" />
+              </div>
+              <button id="btn-dev-extend-timer" type="button" class="btn btn-secondary btn-xs">+ Extend Days</button>
+            </div>
+
+            <div class="timer-btn-row">
+              <button id="btn-dev-toggle-timer-enabled" type="button" class="btn btn-ghost btn-xs">Disable Timer</button>
+              <button id="btn-dev-reset-timer" type="button" class="btn btn-danger btn-xs">Reset Timer</button>
+            </div>
+          </div>
+
+          <!-- Change Developer Master Password -->
+          <div class="dev-section-card">
+            <div class="dev-section-title">Change Developer Master Password</div>
+            <div class="form-group">
+              <label class="field-label" for="dev-chg-current">Current Master Password</label>
+              <input type="password" id="dev-chg-current" autocomplete="current-password" placeholder="Current password" />
+            </div>
+            <div class="two-col-form">
+              <div class="form-group">
+                <label class="field-label" for="dev-chg-new1">New Password</label>
+                <input type="password" id="dev-chg-new1" autocomplete="new-password" placeholder="Min 8 chars" />
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="dev-chg-new2">Confirm New</label>
+                <input type="password" id="dev-chg-new2" autocomplete="new-password" placeholder="Re-enter" />
+              </div>
+            </div>
+            <button id="btn-dev-change-pw" type="button" class="btn btn-secondary btn-full btn-xs">Update Master Password</button>
+          </div>
+
+          <!-- Developer Debug & Full Protected Settings -->
+          <div class="dev-section-card">
+            <div class="dev-section-title">Diagnostics &amp; Protected Tools</div>
+            <div class="timer-inline-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="field-label" for="set-debug-mode">Developer Debug Mode</label>
+                <select id="set-debug-mode">
+                  <option value="false">Off — Clean dashboard</option>
+                  <option value="true">On — Show Debug Logs tab</option>
+                </select>
+              </div>
+              <button id="btn-dev-save-debug" type="button" class="btn btn-secondary btn-xs">Save</button>
+            </div>
+            <div class="timer-btn-row">
+              <button id="btn-dev-open-options" type="button" class="btn btn-ghost btn-xs">Full Settings Page</button>
+              <button id="btn-dev-export-errors" type="button" class="btn btn-ghost btn-xs">Export Error Log</button>
+            </div>
+          </div>
+
+          <!-- About Section -->
+          <div class="dev-section-card">
+            <div class="dev-section-title">About</div>
+            <div class="about-box">
+              <strong>NAND NCD Automation</strong> (<span id="about-ext-version">v1.8.5</span>)<br />
+              Offline Developer Password Protection &amp; Day-Based Automation Timer System.
+              <div class="about-note">
+                Security Notice: Passwords are stored locally as salted PBKDF2-SHA-256 hashes (never plaintext) and day-based timer timestamps persist offline across browser restarts. Because this extension runs entirely offline on the local browser, no client-side lock can be 100% tamper-proof if a user has full local OS/file administrator privileges.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION B: AUTOMATION SETTINGS -->
+        <div id="auto-unlocked-content" class="hidden">
+          <div class="divider-title" style="margin-top:0;">Patient Detection &amp; Examine Rules</div>
+          <div class="two-col-form">
+            <div class="form-group">
+              <label class="field-label" for="set-auto-examine">Examine Detection</label>
+              <select id="set-auto-examine">
+                <option value="true">Automatic (Active/Disabled)</option>
+                <option value="false">Manual Verification</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="set-skip-disabled">Skip Disabled Patients</label>
+              <select id="set-skip-disabled">
+                <option value="true">Auto-Skip Disabled</option>
+                <option value="false">Pause on Disabled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="set-examine-recheck">Examine Button Stability Wait (ms)</label>
+            <input type="number" id="set-examine-recheck" min="300" max="5000" step="100" value="1200" />
+          </div>
+
+          <div class="divider-title">Infinite Scrolling &amp; Dynamic Load More</div>
+          <div class="two-col-form">
+            <div class="form-group">
+              <label class="field-label" for="set-scroll-enabled">Infinite Scrolling</label>
+              <select id="set-scroll-enabled">
+                <option value="true">Enabled</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="set-load-more-btn">Auto-Click "Load More"</label>
+              <select id="set-load-more-btn">
+                <option value="true">Enabled</option>
+                <option value="false">Disabled</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col-form">
+            <div class="form-group">
+              <label class="field-label" for="set-scroll-attempts">Scroll Retries / Load</label>
+              <input type="number" id="set-scroll-attempts" min="1" max="10" step="1" value="3" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="set-scroll-max-loads">Max Loads / Patient</label>
+              <input type="number" id="set-scroll-max-loads" min="1" max="100" step="1" value="40" />
+            </div>
+          </div>
+
+          <div class="divider-title">Excel Mapping &amp; Screening Behavior</div>
+          <div class="two-col-form">
+            <div class="form-group">
+              <label class="field-label" for="set-seq-mapping">Excel Sequential Map</label>
+              <select id="set-seq-mapping">
+                <option value="true">Strict Sequential (1→N)</option>
+                <option value="false">Manual Confirmation</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="set-preserve-portal">Existing Portal Data</label>
+              <select id="set-preserve-portal">
+                <option value="true">Preserve Existing Values</option>
+                <option value="false">Fill Only Blank Fields</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="set-auto-save">Automatic Save &amp; Continue (Supported Sections)</label>
+            <select id="set-auto-save">
+              <option value="true">Enabled — Auto-Save &amp; Continue across sections</option>
+              <option value="false">Manual Review — Pause before every section save</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="set-auto-confirm">Automatic Portal Confirmation (Auto-YES)</label>
+            <select id="set-auto-confirm">
+              <option value="true">Enabled — Auto-click Yes for verified routine confirmations</option>
+              <option value="false">Manual Review — Always pause for operator approval</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="set-infra">Health Infrastructure (Blank Fields Only)</label>
+            <input type="text" id="set-infra" value="PETHIYA" />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="set-dyspnoea">Severity of Dyspnoea (Exact Match)</label>
+            <input type="text" id="set-dyspnoea" value="Dyspnoea only with strenuous exercise" />
+          </div>
+
+          <div class="two-col-form">
+            <div class="form-group">
+              <label class="field-label" for="set-oral">Oral — Issues in mouth?</label>
+              <select id="set-oral">
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="set-cough">COPD — Have cough?</label>
+              <select id="set-cough">
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider-title">Personal History Defaults (Preserves Existing)</div>
+          <div class="mh-grid" id="mh-settings-grid"></div>
+
+          <div class="divider-title">Cervical Screening Defaults (Female Only · Preserves Existing)</div>
+          <div class="mh-grid" id="cervical-settings-grid"></div>
+
+          <div class="save-bar row-two">
+            <button id="btn-reset-defaults" class="btn btn-ghost">Restore Defaults</button>
+            <button id="btn-save-settings" class="btn btn-primary">Save Automation Settings</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEBUG LOGS PANEL (VISIBLE ONLY WHEN DEVELOPER DEBUG MODE ENABLED) -->
+    <section id="panel-records" class="panel">
+      <div class="subtabs subtabs-5">
+        <button class="subtab active" data-subtab="activity">Logs</button>
+        <button class="subtab" data-subtab="confirmations">Conf (<span id="count-confirmations-tab">0</span>)</button>
+        <button class="subtab" data-subtab="completed">Done (<span id="count-completed-tab">0</span>)</button>
+        <button class="subtab" data-subtab="attention">Issues (<span id="count-attention-tab">0</span>)</button>
+        <button class="subtab" data-subtab="errors">Err (<span id="count-errors-tab">0</span>)</button>
+      </div>
+
+      <div id="subpanel-activity" class="subpanel active">
+        <div class="list-box" id="logs-list"></div>
+        <button id="btn-clear-logs" class="btn btn-ghost btn-sm">Clear Activity Logs</button>
+      </div>
+
+      <div id="subpanel-confirmations" class="subpanel">
+        <div class="list-box" id="confirmations-list"></div>
+        <button id="btn-clear-confirmations" class="btn btn-ghost btn-sm">Clear Portal Confirmation Logs</button>
+      </div>
+
+      <div id="subpanel-completed" class="subpanel">
+        <div class="list-box" id="completed-list"></div>
+        <button id="btn-clear-completed" class="btn btn-ghost btn-sm">Clear Completed IDs</button>
+      </div>
+
+      <div id="subpanel-attention" class="subpanel">
+        <div class="list-box" id="attention-list"></div>
+        <button id="btn-clear-attention" class="btn btn-ghost btn-sm">Clear Unmatched, Invalid, Discrepancies &amp; Failed</button>
+      </div>
+
+      <div id="subpanel-errors" class="subpanel">
+        <div class="list-box" id="errors-list"></div>
+        <button id="btn-clear-errors" class="btn btn-ghost btn-sm">Clear Error Reports</button>
+      </div>
+    </section>
+
+    <!-- INLINE EXCEL & SEQUENTIAL MAPPING PREVIEW MODAL -->
+    <div id="excel-preview-modal" class="preview-overlay hidden" role="dialog" aria-modal="true" aria-label="Preview Sequential Excel & Portal Mapping">
+      <div class="preview-dialog">
+        <div class="preview-head">
+          <div>
+            <div class="preview-title">Excel &amp; Sequential Mapping Preview</div>
+            <div class="preview-sub mono" id="preview-meta">--</div>
+          </div>
+          <button id="btn-close-preview" type="button" class="mini-btn">Close</button>
+        </div>
+
+        <div class="preview-mode-tabs">
+          <button type="button" class="preview-mode-tab active" data-preview-mode="excel">Excel Rows</button>
+          <button type="button" class="preview-mode-tab" data-preview-mode="mapping">Portal Mapping Preview</button>
+        </div>
+
+        <div id="preview-excel-controls" class="preview-filter-row">
+          <div class="preview-filter-group">
+            <button type="button" class="mini-btn preview-filter active" data-filter="all">All</button>
+            <button type="button" class="mini-btn preview-filter" data-filter="valid">Valid Only</button>
+            <button type="button" class="mini-btn preview-filter" data-filter="invalid">Invalid Only</button>
+          </div>
+        </div>
+
+        <div id="preview-mapping-controls" class="preview-filter-row hidden">
+          <span class="preview-sub" id="mapping-scan-info">Click Refresh to scan open eKavach NCD Members order</span>
+          <button id="btn-refresh-mapping" type="button" class="mini-btn">Refresh Portal Order</button>
+        </div>
+
+        <div id="preview-excel-wrap" class="preview-table-wrap">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Patient No.</th>
+                <th>H/W</th>
+                <th>BP/HR</th>
+                <th>RBS</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="preview-table-body"></tbody>
+          </table>
+        </div>
+
+        <div id="preview-mapping-wrap" class="preview-table-wrap hidden">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Excel Row</th>
+                <th>eKavach Portal Row</th>
+                <th>Portal Status</th>
+              </tr>
+            </thead>
+            <tbody id="mapping-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/xlsx.full.min.js"></script>
+  <script src="excel-parser.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
